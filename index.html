@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Azure Speech to Text - Dark Fantasy Edition</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet" />
+
+  <script src="https://aka.ms/csspeech/jsbrowserpackageraw"></script>
+
+  <style>
+    /* ============================================================
+       VARIÁVEIS E TEMAS (ESTÉTICA DARK FANTASY & STEAMPUNK)
+    ============================================================ */
+    :root {
+      /* Padrão: Dark Fantasy (Azul Escuro e Dourado/Ouro) */
+      --bg:          #0a1128; /* Azul escuro abissal */
+      --card-bg:     #1c2541; /* Azul gótico medieval */
+      --brass:       #f4d068; /* Ouro envelhecido místico */
+      --copper:      #477699; /* Azul aço secundário */
+      --gold:        #ffe89c; /* Ouro brilhante radiante */
+      --danger:      #a72626; 
+      --amber-glow:  #f4d068; /* Luz dourada */
+      --text:        #e2e8f0; 
+      --input-bg:    #0b0f19; 
+      --border:      #3b4a6b; 
+      --paper:       #131a30; /* Pergaminho escuro azulado */
+    }
+
+    /* Temas extras disparados via JavaScript ou Comando de Voz */
+    [data-theme="cobre"] {
+      --bg:          #1a110b;
+      --card-bg:     #2c1e14;
+      --brass:       #d4a35d;
+      --copper:      #b85a3a;
+      --gold:        #f1c27d;
+      --border:      #5c4028;
+      --paper:       #c3b091;
+    }
+
+    [data-theme="amber"] {
+      --bg:          #1f1405;
+      --card-bg:     #3a260c;
+      --brass:       #e0a94d;
+      --copper:      #d97706;
+      --gold:        #fcd34d;
+      --border:      #6b4412;
+      --paper:       #d9c5a0;
+    }
+
+    [data-theme="acid"] {
+      --bg:          #0b1610;
+      --card-bg:     #14281d;
+      --brass:       #86efac;
+      --copper:      #059669;
+      --gold:        #a7f3d0;
+      --border:      #1f4d36;
+      --paper:       #a3b899;
+    }
+
+    [data-theme="iron"] {
+      --bg:          #111111;
+      --card-bg:     #222222;
+      --brass:       #9ca3af;
+      --copper:      #4b5563;
+      --gold:        #e5e7eb;
+      --border:      #444444;
+      --paper:       #2a2a2a;
+    }
+
+    /* Ajuste de cor do texto no papel do tema clássico "cobre" e "amber" */
+    [data-theme="cobre"] #textoReconhecido, [data-theme="amber"] #textoReconhecido {
+      color: #120a06 !important;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Courier Prime', monospace;
+      background-color: var(--bg);
+      background-image: radial-gradient(circle at 50% 50%, rgba(255,255,255,0.01) 0%, rgba(0,0,0,0.4) 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1rem;
+      color: var(--text);
+      transition: background-color 0.5s ease;
+    }
+
+    /* ============================================================
+       CARD PRINCIPAL (ESTRUTURA MAQUINÁRIO DE FANTASIA)
+    ============================================================ */
+    .speech-card {
+      background: var(--card-bg);
+      border: 4px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 
+        0 25px 50px -12px rgba(0, 0, 0, 0.7),
+        inset 0 0 20px rgba(0,0,0,0.6),
+        0 0 0 2px var(--brass);
+      padding: 2.5rem 2.2rem;
+      width: 100%;
+      max-width: 900px; /* Expandido para acomodar as colunas */
+      position: relative;
+      transition: background-color 0.5s ease, border-color 0.5s ease, box-shadow 0.5s ease;
+    }
+
+    /* ============================================================
+       CABEÇALHO
+    ============================================================ */
+    .card-header-custom {
+      text-align: center;
+      margin-bottom: 2rem;
+      border-bottom: 2px dashed var(--border);
+      padding-bottom: 1rem;
+    }
+
+    .card-title {
+      font-family: 'Special Elite', cursive;
+      font-size: 1.95rem;
+      font-weight: 700;
+      color: var(--gold);
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.8), 0 0 8px var(--copper);
+    }
+
+    .card-subtitle {
+      font-size: .85rem;
+      color: var(--brass);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-top: .35rem;
+    }
+
+    /* ============================================================
+       PAINEL ESQUERDO DE CONFIGURAÇÃO 
+    ============================================================ */
+    .config-sidebar {
+      background: rgba(0, 0, 0, 0.2);
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      padding: 1.25rem;
+      height: 100%;
+      box-shadow: inset 0 0 10px rgba(0,0,0,0.5);
+    }
+
+    .config-sidebar label {
+      font-size: .75rem;
+      font-weight: bold;
+      color: var(--brass);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: .4rem;
+      display: block;
+    }
+
+    .config-sidebar input, .config-sidebar select {
+      font-family: 'Courier Prime', monospace;
+      font-size: .85rem;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      padding: .5rem .75rem;
+      width: 100%;
+      color: var(--gold);
+      background: var(--input-bg);
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.6);
+      margin-bottom: 1.25rem;
+    }
+
+    .config-sidebar input:focus, .config-sidebar select:focus {
+      outline: none;
+      border-color: var(--brass);
+    }
+
+    /* Remove a margem do último elemento */
+    .config-sidebar select {
+      margin-bottom: 0;
+    }
+
+    /* ============================================================
+       INDICADOR DE STATUS (RUNA / ORBE VIVO)
+    ============================================================ */
+    .status-wrapper {
+      display: flex;
+      align-items: center;
+      gap: .75rem;
+      background: var(--input-bg);
+      border: 2px solid var(--border);
+      border-radius: 4px;
+      padding: .4rem 1.1rem;
+      width: fit-content;
+      margin: 0 auto 1.25rem;
+      box-shadow: inset 0 2px 5px rgba(0,0,0,0.5);
+    }
+
+    .status-wrapper.listening {
+      border-color: var(--amber-glow);
+      box-shadow: 0 0 10px rgba(244, 208, 104, 0.3), inset 0 2px 5px rgba(0,0,0,0.5);
+    }
+
+    .status-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #252e4a;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+      transition: background .3s;
+    }
+
+    .status-dot.listening {
+      background: var(--amber-glow);
+      box-shadow: 0 0 12px 4px var(--amber-glow);
+      animation: pulse-valve 1.5s infinite alternate;
+    }
+
+    @keyframes pulse-valve {
+      0% { opacity: 0.5; }
+      100% { opacity: 1; }
+    }
+
+    .status-text {
+      font-family: 'Special Elite', cursive;
+      font-size: .85rem;
+      color: var(--brass);
+      text-transform: uppercase;
+    }
+
+    /* ============================================================
+       TEXTAREA (PERGAMINHO ARCANO)
+    ============================================================ */
+    .textarea-wrapper {
+      position: relative;
+      margin-bottom: 1.25rem;
+    }
+
+    .textarea-label {
+      font-size: .75rem;
+      color: var(--brass);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: .45rem;
+    }
+
+    #textoReconhecido {
+      font-family: 'Courier Prime', monospace;
+      font-size: 1rem;
+      line-height: 1.6;
+      color: #fff; 
+      border: 3px solid var(--border);
+      border-radius: 4px;
+      padding: 1rem 1.15rem;
+      resize: vertical;
+      width: 100%;
+      min-height: 220px;
+      background: var(--paper); 
+      box-shadow: inset 0 4px 10px rgba(0,0,0,0.4), 0 2px 0 var(--brass);
+      transition: background-color 0.3s, color 0.3s;
+    }
+
+    #textoReconhecido:focus { outline: none; }
+
+    .char-count {
+      position: absolute;
+      bottom: .55rem;
+      right: .85rem;
+      font-size: .75rem;
+      color: var(--brass);
+      font-weight: bold;
+      opacity: 0.6;
+    }
+
+    /* ============================================================
+       BOTÕES REBITADOS (METAL FUNDIDO)
+    ============================================================ */
+    .btn-speech {
+      font-family: 'Special Elite', cursive;
+      font-size: .85rem;
+      letter-spacing: .5px;
+      padding: .65rem 1.4rem;
+      border-radius: 4px;
+      border: 2px solid var(--border);
+      cursor: pointer;
+      transition: all .15s;
+      text-transform: uppercase;
+      box-shadow: 0 4px 0 #000, 0 4px 8px rgba(0,0,0,0.5);
+    }
+
+    .btn-speech:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #000, 0 1px 4px rgba(0,0,0,0.5);
+    }
+
+    .btn-start {
+      background: linear-gradient(180deg, var(--copper) 0%, rgba(0,0,0,0.4) 100%);
+      color: #fff;
+      text-shadow: 1px 1px 2px #000;
+    }
+
+    .btn-stop {
+      background: linear-gradient(180deg, #252e4a 0%, #0b0f19 100%);
+      color: var(--danger);
+      border-color: var(--danger);
+      text-shadow: 1px 1px 2px #000;
+    }
+
+    .btn-speech:disabled {
+      opacity: .2;
+      cursor: not-allowed;
+      transform: none !important;
+      box-shadow: none !important;
+    }
+
+    .btn-clear {
+      font-family: 'Courier Prime', monospace;
+      font-size: .8rem;
+      color: var(--brass);
+      background: transparent;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      padding: .4rem .8rem;
+      border-radius: 4px;
+    }
+
+    .btn-clear:hover { background: var(--input-bg); color: var(--gold); }
+
+    #alertaErro {
+      display: none;
+      border-radius: 4px;
+      font-size: .85rem;
+      padding: .7rem 1rem;
+      margin-bottom: 1.5rem;
+      background-color: var(--danger);
+      border: 2px solid #500e0e;
+      color: #fff;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="speech-card">
+
+    <div class="card-header-custom">
+      <div class="card-title">🔮 Chrono-Speech Transcriber</div>
+      <div class="card-subtitle">Mecanismo de Escuta Contínua · Dark Fantasy Edition</div>
+    </div>
+
+    <div id="alertaErro" class="alert alert-danger" role="alert"></div>
+
+    <div class="row g-4">
+      
+      <div class="col-12 col-md-4">
+        <div class="config-sidebar">
+          <label for="inputKey">🔑 Chave API (Key)</label>
+          <input type="password" id="inputKey" placeholder="Código Azure Key" autocomplete="off" />
+
+          <label for="inputRegion">🌍 Região (Region)</label>
+          <input type="text" id="inputRegion" placeholder="ex: eastus" value="" />
+
+          <label for="selectTheme">🎨 Tema</label>
+          <select id="selectTheme" onchange="mudarVantagemCor(this.value)">
+            <option value="default">Dark Fantasy</option>
+            <option value="cobre">Cobre</option>
+            <option value="amber">Âmbar</option>
+            <option value="acid">Ácido</option>
+            <option value="iron">Ferro</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="col-12 col-md-8">
+        
+        <div class="status-wrapper" id="statusWrapper">
+          <div class="status-dot" id="statusDot"></div>
+          <span class="status-text" id="statusTexto">Inativo</span>
+        </div>
+
+        <div class="textarea-wrapper">
+          <div class="textarea-label">📜 Pergaminho de Saída</div>
+          <textarea id="textoReconhecido" readonly placeholder="Aguardando feitiço de voz ou ativação dos pistões…"></textarea>
+          <span class="char-count" id="charCount">0 glifos</span>
+        </div>
+
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+          <div class="d-flex gap-2">
+            <button class="btn-speech btn-start" id="btnIniciar" onclick="iniciarReconhecimento()">
+              ⚡ Ignicionar
+            </button>
+            <button class="btn-speech btn-stop" id="btnParar" onclick="pararReconhecimento()" disabled>
+              🛑 Cortar Vapor
+            </button>
+          </div>
+          <button class="btn-clear" onclick="limparTexto()" title="Limpar pergaminho">
+            🧹 Expurgar
+          </button>
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script>
+    const SUBSCRIPTION_KEY_PADRAO = "";   
+    const SERVICE_REGION_PADRAO   = "";   
+
+    let reconhecedor  = null;   
+    let textoFinal    = "";     
+    let textoParcial  = "";     
+    let estaEscutando = false;
+
+    const textarea      = document.getElementById("textoReconhecido");
+    const statusDot     = document.getElementById("statusDot");
+    const statusTexto   = document.getElementById("statusTexto");
+    const statusWrapper = document.getElementById("statusWrapper");
+    const btnIniciar    = document.getElementById("btnIniciar");
+    const btnParar      = document.getElementById("btnParar");
+    const charCount     = document.getElementById("charCount");
+    const alertaErro    = document.getElementById("alertaErro");
+    const selectTheme   = document.getElementById("selectTheme");
+
+    function mudarVantagemCor(tema) {
+      if (tema === "default") {
+        document.documentElement.removeAttribute("data-theme");
+        selectTheme.value = "default";
+      } else {
+        document.documentElement.setAttribute("data-theme", tema);
+        selectTheme.value = tema;
+      }
+    }
+
+    function atualizarContador(texto) {
+      charCount.textContent = texto.length + " glifos";
+    }
+
+    function renderizarTexto() {
+      const exibir = textoFinal + (textoParcial ? "\n[…] " + textoParcial : "");
+      textarea.value = exibir;
+      atualizarContador(exibir);
+      textarea.scrollTop = textarea.scrollHeight; 
+    }
+
+    /* ── PROCESSAR COMANDOS DE VOZ (NAVEGAÇÃO E TEMAS) ── */
+    function processarComandosVoz(texto) {
+      const textoMinusculo = texto.toLowerCase();
+      
+      // Comando de Aba
+      if (textoMinusculo.includes("nova aba")) {
+        window.open("https://www.google.com", "_blank");
+      }
+
+      // Comandos de Tema por Voz
+      if (textoMinusculo.includes("tema cobre")) {
+        mudarVantagemCor("cobre");
+      } else if (textoMinusculo.includes("tema âmbar") || textoMinusculo.includes("tema ambar")) {
+        mudarVantagemCor("amber");
+      } else if (textoMinusculo.includes("tema ácido") || textoMinusculo.includes("tema acido")) {
+        mudarVantagemCor("acid");
+      } else if (textoMinusculo.includes("tema ferro")) {
+        mudarVantagemCor("iron");
+      } else if (textoMinusculo.includes("tema fantasia") || textoMinusculo.includes("tema dark fantasy")) {
+        mudarVantagemCor("default");
+      }
+    }
+
+    function ativarStatusEscutando() {
+      statusDot.classList.add("listening");
+      statusWrapper.classList.add("listening");
+      statusTexto.textContent = "Escutando...";
+    }
+
+    function restaurarStatusParado() {
+      statusDot.classList.remove("listening");
+      statusWrapper.classList.remove("listening");
+      statusTexto.textContent = "Inativo";
+    }
+
+    function mostrarErro(msg) {
+      alertaErro.textContent = msg;
+      alertaErro.style.display = "block";
+    }
+
+    function ocultarErro() {
+      alertaErro.style.display = "none";
+    }
+
+    function limparTexto() {
+      textoFinal   = "";
+      textoParcial = "";
+      renderizarTexto();
+    }
+
+    function iniciarReconhecimento() {
+      ocultarErro();
+      const BlackBoxChave  = document.getElementById("inputKey").value.trim() || SUBSCRIPTION_KEY_PADRAO;
+      const BlackBoxRegiao = document.getElementById("inputRegion").value.trim() || SERVICE_REGION_PADRAO;
+
+      if (!BlackBoxChave || !BlackBoxRegiao) {
+        mostrarErro("⚠️ Falha de ignição: Verifique os registros de sintonização na coluna esquerda.");
+        return;
+      }
+
+      limparTexto();
+
+      const speechConfig = SpeechSDK.SpeechConfig.fromSubscription(BlackBoxChave, BlackBoxRegiao);
+      speechConfig.speechRecognitionLanguage = "pt-BR";
+      const audioConfig = SpeechSDK.AudioConfig.fromDefaultMicrophoneInput();
+      reconhecedor = new SpeechSDK.SpeechRecognizer(speechConfig, audioConfig);
+
+      reconhecedor.recognizing = (sender, evento) => {
+        textoParcial = evento.result.text;   
+        renderizarTexto();
+        processarComandosVoz(textoParcial);
+      };
+
+      reconhecedor.recognized = (sender, evento) => {
+        if (evento.result.reason === SpeechSDK.ResultReason.RecognizedSpeech && evento.result.text.trim() !== "") {
+          const textoTrecho = evento.result.text.trim();
+          textoFinal  += (textoFinal ? " " : "") + textoTrecho;
+          textoParcial = "";     
+          renderizarTexto();
+          processarComandosVoz(textoTrecho);
+        }
+      };
+
+      reconhecedor.canceled = (sender, evento) => {
+        mostrarErro("❌ Fluxo cortado ou erro no maquinário místico.");
+        pararReconhecimento();
+      };
+
+      reconhecedor.sessionStopped = () => {
+        restaurarStatusParado();
+        estaEscutando = false;
+      };
+
+      reconhecedor.startContinuousRecognitionAsync(
+        () => {
+          estaEscutando = true;
+          ativarStatusEscutando();
+          btnIniciar.disabled = true;
+          btnParar.disabled   = false;
+        },
+        (erro) => { mostrarErro("❌ Pressão/Mana insuficiente: " + erro); }
+      );
+    }
+
+    function pararReconhecimento() {
+      if (!reconhecedor) return;
+      reconhecedor.stopContinuousRecognitionAsync(
+        () => {
+          estaEscutando       = false;
+          textoParcial        = "";    
+          renderizarTexto();
+          restaurarStatusParado();
+          btnIniciar.disabled = false;
+          btnParar.disabled   = true;
+          reconhecedor.close();
+          reconhecedor = null;
+        },
+        (erro) => { mostrarErro("⚠️ Erro mecânico ao parar: " + erro); }
+      );
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      if (SUBSCRIPTION_KEY_PADRAO) document.getElementById("inputKey").value = SUBSCRIPTION_KEY_PADRAO;
+      if (SERVICE_REGION_PADRAO) document.getElementById("inputRegion").value = SERVICE_REGION_PADRAO;
+    });
+  </script>
+</body>
+</html>
